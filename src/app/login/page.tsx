@@ -5,6 +5,7 @@ import { login } from "@/app/actions/auth";
 import { SubmitButton } from "@/components/shared/SubmitButton";
 import { Input } from "@/components/ui/input";
 import { Field } from "@/components/shared/Field";
+import { Logo } from "@/components/brand/Logo";
 
 export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
@@ -22,7 +23,7 @@ export default function LoginPage() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-background px-4 py-12">
       <div className="w-full max-w-sm">
-        <p className="text-xl font-medium tracking-tight">BaggaFarms</p>
+        <Logo className="text-xl" markClassName="size-9" />
         <p className="mt-1 text-sm text-subtle">Sign in to the farm records</p>
 
         <form
