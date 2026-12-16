@@ -32,7 +32,7 @@ export default function FlockCreationModal() {
     const formData = new FormData(event.currentTarget);
     startTransition(async () => {
       const res = await createFlock(formData);
-      if (res?.error) {
+      if ("error" in res) {
         setError(res.error);
         return;
       }
@@ -88,6 +88,15 @@ export default function FlockCreationModal() {
           <Field id="arrival_date" label="Arrival date">
             <Input id="arrival_date" name="arrival_date" type="date" required defaultValue={todayISO()} max={todayISO()} />
           </Field>
+
+          <div className="grid grid-cols-2 gap-4">
+            <Field id="feed_bag_kg" label="Feed bag size" hint="Used to turn bags into kg">
+              <UnitInput id="feed_bag_kg" name="feed_bag_kg" type="number" min={1} max={100} step={0.5} defaultValue={50} required unit="kg" />
+            </Field>
+            <Field id="chick_weight_g" label="Chick weight" hint="Average on arrival">
+              <UnitInput id="chick_weight_g" name="chick_weight_g" type="number" min={0} max={200} defaultValue={40} inputMode="numeric" unit="g" />
+            </Field>
+          </div>
 
           {error && <p className="text-sm text-loss" role="alert">{error}</p>}
 

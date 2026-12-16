@@ -57,12 +57,6 @@ export function flockAgeDays(arrivalDate: string) {
   return Math.max(0, Math.round(diff / 86_400_000));
 }
 
-/** Share of birds lost, as a percentage. */
-export function lossPercent(initial: number, current: number) {
-  if (!initial) return 0;
-  return ((initial - current) / initial) * 100;
-}
-
 /** Text color class for a mortality percentage. */
 export function mortalityTone(percent: number) {
   if (percent >= 5) return "text-loss";
