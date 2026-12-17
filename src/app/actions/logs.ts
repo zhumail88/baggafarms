@@ -2,55 +2,37 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/utils/supabase/server";
+import { FormError, handleForm, readNumber, readText } from "@/lib/form";
+import { todayISO } from "@/lib/format";
 
 export async function createDailyLog(formData: FormData) {
-  const supabase = await createClient();
+  return handleForm(async () => {
+    const flock_id = readText(formData, "flock_id", "Batch", true);
+    const mortality = readNumber(formData, "mortality_count", "Mortality", { required: true, integer: true, min: 0 });
+    const feedBags = readNumber(formData, "feed_bags_consumed", "Feed used", { required: true, min: 0, max: 999 });
+    const averageWeight = readNumber(formData, "average_weight_kg", "Sample weight", { min: 0.01, max: 10 });
+    const eggs = readNumber(formData, "eggs_collected", "Eggs collected", { integer: true, min: 0 }) ?? 0;
 
-  const flock_id = formData.get("flock_id") as string;
-  const mortality_count = parseInt(formData.get("mortality_count") as string, 10) || 0;
-  const feed_bags_consumed = parseFloat(formData.get("feed_bags_consumed") as string) || 0;
-  const average_weight_kg = formData.get("average_weight_kg") ? parseFloat(formData.get("average_weight_kg") as string) : null;
-  const eggs_collected = parseInt(formData.get("eggs_collected") as string, 10) || 0;
-  const notes = formData.get("notes") as string;
-  const medicine_name = formData.get("medicine_name") as string;
-  const medicine_quantity = formData.get("medicine_quantity") as string;
+    const supabase = await createClient();
+    // One database call so the log and the bird count can never disagree,
+    // and two people logging at once cannot overwrite each other's deduction.
+    const { error } = await supabase.rpc("record_daily_log", {
+      p_flock_id: flock_id,
+      // Farm-time date: the database default (UTC) would file early-morning logs under yesterday.
+      p_log_date: todayISO(),
+      p_mortality: mortality,
+      p_feed_bags: feedBags,
+      p_average_weight_kg: averageWeight,
+      p_eggs: eggs,
+      p_notes: readText(formData, "notes", "Notes"),
+      p_medicine_name: readText(formData, "medicine_name", "Medicine"),
+      p_medicine_quantity: readText(formData, "medicine_quantity", "Dose"),
+    });
+    if (error) throw new FormError(error.message);
 
-  // Insert the daily log
-  const { error: logError } = await supabase.from("daily_logs").insert({
-    flock_id,
-    mortality_count,
-    feed_bags_consumed,
-    average_weight_kg,
-    eggs_collected,
-    notes,
-    medicine_name,
-    medicine_quantity
+    revalidatePath("/logs");
+    revalidatePath("/flocks");
+    revalidatePath("/dashboard");
+    return { success: true as const };
   });
-
-  if (logError) {
-    return { error: logError.message };
-  }
-
-  // Auto-deduct mortality from the current_count of the flock
-  if (mortality_count > 0) {
-    // We need to fetch current count first to deduct
-    const { data: flockData, error: flockFetchError } = await supabase
-      .from("flocks")
-      .select("current_count")
-      .eq("id", flock_id)
-      .single();
-
-    if (!flockFetchError && flockData) {
-      const newCount = flockData.current_count - mortality_count;
-      await supabase
-        .from("flocks")
-        .update({ current_count: newCount })
-        .eq("id", flock_id);
-    }
-  }
-
-  revalidatePath("/logs");
-  revalidatePath("/flocks");
-  revalidatePath("/dashboard");
-  return { success: true };
 }

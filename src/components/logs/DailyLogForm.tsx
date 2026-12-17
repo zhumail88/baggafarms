@@ -25,7 +25,7 @@ export default function DailyLogForm({ flocks }: { flocks: FlockOption[] }) {
     const formData = new FormData(form);
     startTransition(async () => {
       const res = await createDailyLog(formData);
-      if (res?.error) {
+      if ("error" in res) {
         setError(res.error);
         return;
       }
@@ -47,13 +47,23 @@ export default function DailyLogForm({ flocks }: { flocks: FlockOption[] }) {
         <FieldGroup title="Today's counts">
           <div className="grid grid-cols-2 gap-4">
             <Field id="mortality_count" label="Mortality">
-              <UnitInput id="mortality_count" name="mortality_count" type="number" min={0} defaultValue={0} required inputMode="numeric" unit="birds" />
+              <UnitInput
+                id="mortality_count"
+                name="mortality_count"
+                type="number"
+                min={0}
+                max={flock?.current_count}
+                defaultValue={0}
+                required
+                inputMode="numeric"
+                unit="birds"
+              />
             </Field>
-            <Field id="feed_bags_consumed" label="Feed used">
+            <Field id="feed_bags_consumed" label="Feed used" hint={flock?.feed_bag_kg ? `1 bag = ${flock.feed_bag_kg} kg` : undefined}>
               <UnitInput id="feed_bags_consumed" name="feed_bags_consumed" type="number" min={0} step={0.5} defaultValue={0} required unit="bags" />
             </Field>
             <Field id="average_weight_kg" label="Sample weight" hint="Average of the birds weighed">
-              <UnitInput id="average_weight_kg" name="average_weight_kg" type="number" min={0} step={0.01} placeholder="1.25" unit="kg" />
+              <UnitInput id="average_weight_kg" name="average_weight_kg" type="number" min={0.01} max={10} step={0.01} placeholder="1.25" unit="kg" />
             </Field>
             {isLayer ? (
               <Field id="eggs_collected" label="Eggs collected">

@@ -8,6 +8,8 @@ export type FlockOption = {
   batch_name: string;
   flock_type?: "broiler" | "layer";
   arrival_date?: string;
+  current_count?: number;
+  feed_bag_kg?: number;
 };
 
 export function FlockSelect({
