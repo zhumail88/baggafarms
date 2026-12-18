@@ -3,19 +3,20 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { navItems } from "./nav-items";
+import { visibleNavItems } from "./nav-items";
 import { NavIcon } from "./NavIcon";
 
-export function BottomNav() {
+export function BottomNav({ isOwner }: { isOwner: boolean }) {
   const pathname = usePathname();
+  const items = visibleNavItems(isOwner);
 
   return (
     <nav
       aria-label="Main"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] md:hidden print:hidden"
     >
-      <div className="grid h-16 grid-cols-5">
-        {navItems.map((item) => {
+      <div className={cn("grid h-16", items.length === 5 ? "grid-cols-5" : "grid-cols-4")}>
+        {items.map((item) => {
           const isActive = pathname.startsWith(item.href);
           return (
             <Link

@@ -4,11 +4,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { logout } from "@/app/actions/auth";
-import { navItems } from "./nav-items";
+import { visibleNavItems } from "./nav-items";
 import { NavIcon } from "./NavIcon";
 import { SignOutButton } from "./SignOutButton";
 
-export function Sidebar() {
+export function Sidebar({ isOwner }: { isOwner: boolean }) {
   const pathname = usePathname();
 
   return (
@@ -21,7 +21,7 @@ export function Sidebar() {
       </Link>
 
       <nav aria-label="Main" className="flex flex-col gap-0.5">
-        {navItems.map((item) => {
+        {visibleNavItems(isOwner).map((item) => {
           const isActive = pathname.startsWith(item.href);
           return (
             <Link
