@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Panel } from "@/components/shared/Panel";
 import { Field, FieldGroup } from "@/components/shared/Field";
 import { UnitInput } from "@/components/shared/UnitInput";
+import { SubmitButton } from "@/components/shared/SubmitButton";
 import { FlockSelect, type FlockOption } from "@/components/shared/FlockSelect";
 import { DeliveryNote, type DeliveryNoteData } from "./DeliveryNote";
 
@@ -115,9 +116,15 @@ export default function DispatchForm({ flocks }: { flocks: FlockOption[] }) {
 
         {error && <p className="text-sm text-loss" role="alert">{error}</p>}
 
-        <Button type="submit" size="lg" disabled={isPending || flocks.length === 0} className="w-full sm:w-auto sm:self-start">
-          {isPending ? "Saving" : "Save and make delivery note"}
-        </Button>
+        <SubmitButton
+          size="lg"
+          pending={isPending}
+          pendingLabel="Saving dispatch"
+          disabled={flocks.length === 0}
+          className="w-full sm:w-auto sm:self-start"
+        >
+          Save and make delivery note
+        </SubmitButton>
       </form>
     </Panel>
   );
