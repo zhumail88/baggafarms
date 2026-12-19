@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { login } from "@/app/actions/auth";
-import { Button } from "@/components/ui/button";
+import { SubmitButton } from "@/components/shared/SubmitButton";
 import { Input } from "@/components/ui/input";
 import { Field } from "@/components/shared/Field";
 
@@ -38,9 +38,9 @@ export default function LoginPage() {
 
           {error && <p className="text-sm text-loss" role="alert">{error}</p>}
 
-          <Button type="submit" size="lg" disabled={isPending} className="mt-2 w-full">
-            {isPending ? "Signing in" : "Sign in"}
-          </Button>
+          <SubmitButton size="lg" pending={isPending} pendingLabel="Signing in" className="mt-2 w-full">
+            Sign in
+          </SubmitButton>
         </form>
       </div>
     </main>
