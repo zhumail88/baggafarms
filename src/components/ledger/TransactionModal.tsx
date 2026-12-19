@@ -20,6 +20,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Field } from "@/components/shared/Field";
 import { UnitInput } from "@/components/shared/UnitInput";
+import { SubmitButton } from "@/components/shared/SubmitButton";
 
 type EntryType = "income" | "expense";
 
@@ -134,9 +135,9 @@ export default function TransactionModal() {
             <DialogClose asChild>
               <Button type="button" variant="outline">Cancel</Button>
             </DialogClose>
-            <Button type="submit" disabled={isPending}>
-              {isPending ? "Saving" : "Save entry"}
-            </Button>
+            <SubmitButton pending={isPending} pendingLabel="Saving">
+              Save entry
+            </SubmitButton>
           </DialogFooter>
         </form>
       </DialogContent>
