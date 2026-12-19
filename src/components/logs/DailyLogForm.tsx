@@ -3,12 +3,12 @@
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { createDailyLog } from "@/app/actions/logs";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Panel } from "@/components/shared/Panel";
 import { Field, FieldGroup } from "@/components/shared/Field";
 import { UnitInput } from "@/components/shared/UnitInput";
+import { SubmitButton } from "@/components/shared/SubmitButton";
 import { FlockSelect, type FlockOption } from "@/components/shared/FlockSelect";
 
 export default function DailyLogForm({ flocks }: { flocks: FlockOption[] }) {
@@ -84,9 +84,15 @@ export default function DailyLogForm({ flocks }: { flocks: FlockOption[] }) {
 
         {error && <p className="text-sm text-loss" role="alert">{error}</p>}
 
-        <Button type="submit" size="lg" disabled={isPending || flocks.length === 0} className="w-full sm:w-auto sm:self-start">
-          {isPending ? "Saving" : "Save log"}
-        </Button>
+        <SubmitButton
+          size="lg"
+          pending={isPending}
+          pendingLabel="Saving"
+          disabled={flocks.length === 0}
+          className="w-full sm:w-auto sm:self-start"
+        >
+          Save log
+        </SubmitButton>
       </form>
     </Panel>
   );
