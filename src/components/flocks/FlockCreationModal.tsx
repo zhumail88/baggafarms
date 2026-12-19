@@ -20,6 +20,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Field } from "@/components/shared/Field";
 import { UnitInput } from "@/components/shared/UnitInput";
+import { SubmitButton } from "@/components/shared/SubmitButton";
 
 export default function FlockCreationModal() {
   const [open, setOpen] = useState(false);
@@ -94,9 +95,9 @@ export default function FlockCreationModal() {
             <DialogClose asChild>
               <Button type="button" variant="outline">Cancel</Button>
             </DialogClose>
-            <Button type="submit" disabled={isPending}>
-              {isPending ? "Adding" : "Add batch"}
-            </Button>
+            <SubmitButton pending={isPending} pendingLabel="Adding">
+              Add batch
+            </SubmitButton>
           </DialogFooter>
         </form>
       </DialogContent>
