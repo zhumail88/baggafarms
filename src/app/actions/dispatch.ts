@@ -2,40 +2,44 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/utils/supabase/server";
+import { FormError, handleForm, readChoice, readNumber, readText } from "@/lib/form";
 
 export async function createDispatch(formData: FormData) {
-  const supabase = await createClient();
+  return handleForm(async () => {
+    const flock_id = readText(formData, "flock_id", "Batch", true);
+    const buyer_name = readText(formData, "buyer_name", "Buyer", true);
+    const birds_loaded = readNumber(formData, "birds_loaded", "Birds loaded", { required: true, integer: true, min: 1 });
+    const crates_count = readNumber(formData, "crates_count", "Crates", { integer: true, min: 0 });
+    const gross_weight_kg = readNumber(formData, "gross_weight_kg", "Gross weight", { min: 0 });
+    const net_weight_kg = readNumber(formData, "net_weight_kg", "Net weight", { required: true, min: 0.1 });
+    const rate_per_kg = readNumber(formData, "rate_per_kg", "Rate", { required: true, min: 1 });
+    const payment = readChoice(formData, "payment", "Payment", ["credit", "cash"] as const);
+    if (gross_weight_kg !== null && net_weight_kg > gross_weight_kg) {
+      throw new FormError("Net weight cannot be more than gross weight");
+    }
 
-  const flock_id = formData.get("flock_id") as string;
-  const driver_name = formData.get("driver_name") as string;
-  const driver_phone = formData.get("driver_phone") as string;
-  const vehicle_number = formData.get("vehicle_number") as string;
-  const birds_loaded = parseInt(formData.get("birds_loaded") as string, 10);
-  const crates_count = formData.get("crates_count") ? parseInt(formData.get("crates_count") as string, 10) : null;
-  const gross_weight_kg = formData.get("gross_weight_kg") ? parseFloat(formData.get("gross_weight_kg") as string) : null;
-  const buyer_name = formData.get("buyer_name") as string;
+    const supabase = await createClient();
+    // Saves the dispatch, takes the birds off the batch and books the sale
+    // against the buyer in one database transaction.
+    const { data, error } = await supabase.rpc("record_dispatch", {
+      p_flock_id: flock_id,
+      p_driver_name: readText(formData, "driver_name", "Driver name", true),
+      p_driver_phone: readText(formData, "driver_phone", "Driver phone"),
+      p_vehicle_number: readText(formData, "vehicle_number", "Vehicle number", true).toUpperCase(),
+      p_birds_loaded: birds_loaded,
+      p_crates_count: crates_count,
+      p_gross_weight_kg: gross_weight_kg,
+      p_net_weight_kg: net_weight_kg,
+      p_rate_per_kg: rate_per_kg,
+      p_buyer_name: buyer_name,
+      p_on_credit: payment === "credit",
+    });
+    if (error) throw new FormError(error.message);
 
-  const { data, error } = await supabase.from("dispatches").insert({
-    flock_id,
-    driver_name,
-    driver_phone,
-    vehicle_number,
-    birds_loaded,
-    crates_count,
-    gross_weight_kg,
-    buyer_name,
-  }).select().single();
-
-  if (error) {
-    return { error: error.message };
-  }
-
-  // Record an automatic Credit transaction for the buyer if this is a sale.
-  // Wait, we can let them handle the transaction separately, or automatically log a pending income.
-  // Since we only know weight and bird count, we don't know the exact PKR amount here.
-  // So we just log the dispatch and they can link a payment or invoice later.
-
-  revalidatePath("/dispatch");
-  revalidatePath("/ledger");
-  return { success: true, dispatch_id: data.id };
+    revalidatePath("/dispatch");
+    revalidatePath("/flocks");
+    revalidatePath("/ledger");
+    revalidatePath("/dashboard");
+    return { success: true as const, dispatch_id: String(data) };
+  });
 }

@@ -11,6 +11,7 @@ export type DeliveryNoteData = {
   birdsLoaded: number;
   cratesCount: number | null;
   grossWeightKg: number | null;
+  netWeightKg: number;
 };
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
@@ -70,6 +71,9 @@ export function DeliveryNote({ note }: { note: DeliveryNoteData }) {
             <span className="font-mono">{formatNumber(note.grossWeightKg, 1)} kg</span>
           </Row>
         )}
+        <Row label="Net weight">
+          <span className="font-mono">{formatNumber(note.netWeightKg, 1)} kg</span>
+        </Row>
       </dl>
 
       <footer className="mt-12 grid grid-cols-2 gap-8">

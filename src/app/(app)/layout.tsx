@@ -1,11 +1,15 @@
 import Link from "next/link";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { BottomNav } from "@/components/layout/BottomNav";
+import { getSession } from "@/lib/session";
 
-export default function AppLayout({ children }: { children: React.ReactNode }) {
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  const { role } = await getSession();
+  const isOwner = role === "owner";
+
   return (
     <div className="flex min-h-screen bg-background">
-      <Sidebar />
+      <Sidebar isOwner={isOwner} />
 
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex h-14 items-center border-b border-border bg-card px-4 md:hidden print:hidden">
@@ -19,7 +23,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </main>
       </div>
 
-      <BottomNav />
+      <BottomNav isOwner={isOwner} />
     </div>
   );
 }

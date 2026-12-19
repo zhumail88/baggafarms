@@ -11,26 +11,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { getBuyersLedger, getTransactions } from "@/app/actions/ledger";
+import { getActiveFlocks } from "@/app/actions/flocks";
+import { categoryLabel } from "@/lib/ledger";
 import { cn } from "@/lib/utils";
 import { formatDate, formatPKR, formatTime } from "@/lib/format";
 
-const categoryLabel: Record<string, string> = {
-  "Credit Dispatch": "Credit sale",
-  "Medicine & Vaccines": "Medicine and vaccines",
-};
-
-type Transaction = {
-  id: string;
-  type: "income" | "expense";
-  category: string;
-  amount: number;
-  buyer_name: string | null;
-  notes: string | null;
-  created_at: string;
-};
-
 export default async function LedgerPage() {
-  const [buyers, transactions] = await Promise.all([getBuyersLedger(), getTransactions()]);
+  const [buyers, transactions, flocks] = await Promise.all([getBuyersLedger(), getTransactions(), getActiveFlocks()]);
   const owed = buyers.reduce((sum, b) => sum + Math.max(0, b.balance), 0);
   const buyersOwing = buyers.filter((b) => b.balance > 0).length;
   const totals = buyers.reduce(
@@ -47,7 +34,7 @@ export default async function LedgerPage() {
             ? "No buyer owes money right now"
             : `${formatPKR(owed)} outstanding from ${buyersOwing} ${buyersOwing === 1 ? "buyer" : "buyers"}`
         }
-        action={<TransactionModal />}
+        action={<TransactionModal flocks={flocks} />}
       />
 
       <div className="flex flex-col gap-6">
@@ -76,6 +63,10 @@ export default async function LedgerPage() {
                     <TableCell className="pr-4 text-right sm:pr-5">
                       {buyer.balance > 0 ? (
                         <span className="font-mono font-medium text-loss">{formatPKR(buyer.balance)}</span>
+                      ) : buyer.balance < 0 ? (
+                        <span className="text-sm text-subtle">
+                          Advance <span className="font-mono">{formatPKR(-buyer.balance)}</span>
+                        </span>
                       ) : (
                         <span className="text-sm text-muted-foreground">Cleared</span>
                       )}
@@ -101,7 +92,7 @@ export default async function LedgerPage() {
           <PanelHeader title="Transactions" aside="Latest 50" />
           {transactions.length === 0 ? (
             <p className="border-t border-border px-5 py-8 text-sm text-subtle">
-              Nothing recorded yet. Use Add entry for payments, expenses and credit sales.
+              Nothing recorded yet. Sales come in from dispatches; use Add entry for payments and expenses.
             </p>
           ) : (
             <Table>
@@ -114,9 +105,11 @@ export default async function LedgerPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {(transactions as Transaction[]).map((txn) => {
+                {transactions.map((txn) => {
                   const isIncome = txn.type === "income";
-                  const category = categoryLabel[txn.category] ?? txn.category;
+                  const isPayment = txn.type === "payment";
+                  const onCredit = isIncome && txn.payment_status !== "paid";
+                  const category = `${categoryLabel(txn.category)}${onCredit ? ", on credit" : ""}`;
                   const title = txn.buyer_name || txn.notes || category;
                   const detail = txn.buyer_name ? txn.notes : null;
                   return (
@@ -134,9 +127,15 @@ export default async function LedgerPage() {
                         {detail && <p className="mt-0.5 truncate text-xs text-muted-foreground">{detail}</p>}
                       </TableCell>
                       <TableCell className="hidden align-top text-subtle md:table-cell">{category}</TableCell>
-                      <TableCell className={cn("pr-4 text-right align-top font-mono sm:pr-5", isIncome ? "text-gain" : "text-foreground")}>
-                        {isIncome ? "+" : "-"}
+                      <TableCell
+                        className={cn(
+                          "pr-4 text-right align-top font-mono sm:pr-5",
+                          isIncome ? "text-gain" : isPayment ? "text-subtle" : "text-foreground"
+                        )}
+                      >
+                        {isIncome ? "+" : isPayment ? "" : "-"}
                         {formatPKR(txn.amount)}
+                        {isPayment && <p className="mt-0.5 font-sans text-xs text-muted-foreground">received</p>}
                       </TableCell>
                     </TableRow>
                   );

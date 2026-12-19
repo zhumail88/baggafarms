@@ -5,11 +5,13 @@ import { Printer } from "lucide-react";
 import { createDispatch } from "@/app/actions/dispatch";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Panel } from "@/components/shared/Panel";
 import { Field, FieldGroup } from "@/components/shared/Field";
 import { UnitInput } from "@/components/shared/UnitInput";
 import { SubmitButton } from "@/components/shared/SubmitButton";
 import { FlockSelect, type FlockOption } from "@/components/shared/FlockSelect";
+import { formatNumber, formatPKR } from "@/lib/format";
 import { DeliveryNote, type DeliveryNoteData } from "./DeliveryNote";
 
 function optionalNumber(value: FormDataEntryValue | null) {
@@ -21,21 +23,28 @@ export default function DispatchForm({ flocks }: { flocks: FlockOption[] }) {
   const [note, setNote] = useState<DeliveryNoteData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const [netWeight, setNetWeight] = useState("");
+  const [rate, setRate] = useState("");
+
+  const flock = flocks.find((f) => f.id === flockId);
+  const saleAmount = Number(netWeight) * Number(rate);
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     startTransition(async () => {
       const res = await createDispatch(formData);
-      if (res?.error || !res?.dispatch_id) {
-        setError(res?.error ?? "The dispatch was not saved. Try again.");
+      if ("error" in res) {
+        setError(res.error);
         return;
       }
       setError(null);
+      setNetWeight("");
+      setRate("");
       setNote({
         id: String(res.dispatch_id),
         issuedAt: new Date().toISOString(),
-        batchName: flocks.find((f) => f.id === flockId)?.batch_name ?? "",
+        batchName: flock?.batch_name ?? "",
         buyerName: String(formData.get("buyer_name") ?? ""),
         driverName: String(formData.get("driver_name") ?? ""),
         driverPhone: String(formData.get("driver_phone") ?? ""),
@@ -43,6 +52,7 @@ export default function DispatchForm({ flocks }: { flocks: FlockOption[] }) {
         birdsLoaded: Number(formData.get("birds_loaded")),
         cratesCount: optionalNumber(formData.get("crates_count")),
         grossWeightKg: optionalNumber(formData.get("gross_weight_kg")),
+        netWeightKg: Number(formData.get("net_weight_kg")),
       });
     });
   }
@@ -101,16 +111,78 @@ export default function DispatchForm({ flocks }: { flocks: FlockOption[] }) {
         </FieldGroup>
 
         <FieldGroup title="Load">
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
-            <Field id="birds_loaded" label="Birds loaded">
-              <UnitInput id="birds_loaded" name="birds_loaded" type="number" min={1} required inputMode="numeric" unit="birds" />
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+            <Field
+              id="birds_loaded"
+              label="Birds loaded"
+              hint={flock?.current_count !== undefined ? `${formatNumber(flock.current_count)} live in batch` : undefined}
+            >
+              <UnitInput
+                id="birds_loaded"
+                name="birds_loaded"
+                type="number"
+                min={1}
+                max={flock?.current_count}
+                required
+                inputMode="numeric"
+                unit="birds"
+              />
             </Field>
             <Field id="crates_count" label="Crates">
               <UnitInput id="crates_count" name="crates_count" type="number" min={0} inputMode="numeric" unit="crates" />
             </Field>
-            <Field id="gross_weight_kg" label="Gross weight" className="col-span-2 md:col-span-1">
+            <Field id="gross_weight_kg" label="Gross weight" hint="With crates">
               <UnitInput id="gross_weight_kg" name="gross_weight_kg" type="number" min={0} step={0.1} unit="kg" />
             </Field>
+            <Field id="net_weight_kg" label="Net weight" hint="Birds only, as billed">
+              <UnitInput
+                id="net_weight_kg"
+                name="net_weight_kg"
+                type="number"
+                min={0.1}
+                step={0.1}
+                required
+                unit="kg"
+                value={netWeight}
+                onChange={(e) => setNetWeight(e.target.value)}
+              />
+            </Field>
+          </div>
+        </FieldGroup>
+
+        <FieldGroup title="Sale">
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
+            <Field id="rate_per_kg" label="Rate">
+              <UnitInput
+                id="rate_per_kg"
+                name="rate_per_kg"
+                type="number"
+                min={1}
+                step={0.01}
+                required
+                prefix="Rs."
+                unit="/ kg"
+                value={rate}
+                onChange={(e) => setRate(e.target.value)}
+              />
+            </Field>
+            <Field id="payment" label="Payment">
+              <Select name="payment" defaultValue="credit">
+                <SelectTrigger id="payment" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="credit">On credit</SelectItem>
+                  <SelectItem value="cash">Paid now</SelectItem>
+                </SelectContent>
+              </Select>
+            </Field>
+            <div className="col-span-2 flex flex-col gap-2 md:col-span-1">
+              <p className="text-sm text-subtle">Sale amount</p>
+              <p className="flex h-9 items-center font-mono text-lg font-medium">
+                {saleAmount > 0 ? formatPKR(saleAmount) : "—"}
+              </p>
+            </div>
           </div>
         </FieldGroup>
 
