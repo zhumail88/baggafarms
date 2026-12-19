@@ -1,114 +1,151 @@
 import TransactionModal from "@/components/ledger/TransactionModal";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { Panel, PanelHeader } from "@/components/shared/Panel";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { getBuyersLedger, getTransactions } from "@/app/actions/ledger";
+import { cn } from "@/lib/utils";
+import { formatDate, formatPKR, formatTime } from "@/lib/format";
 
-const formatPKR = (amount: number) => {
-  return new Intl.NumberFormat("en-PK", {
-    style: "currency",
-    currency: "PKR",
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(amount).replace("PKR", "Rs.");
+const categoryLabel: Record<string, string> = {
+  "Credit Dispatch": "Credit sale",
+  "Medicine & Vaccines": "Medicine and vaccines",
+};
+
+type Transaction = {
+  id: string;
+  type: "income" | "expense";
+  category: string;
+  amount: number;
+  buyer_name: string | null;
+  notes: string | null;
+  created_at: string;
 };
 
 export default async function LedgerPage() {
-  const buyers = await getBuyersLedger();
-  const transactions = await getTransactions();
+  const [buyers, transactions] = await Promise.all([getBuyersLedger(), getTransactions()]);
+  const owed = buyers.reduce((sum, b) => sum + Math.max(0, b.balance), 0);
+  const buyersOwing = buyers.filter((b) => b.balance > 0).length;
+  const totals = buyers.reduce(
+    (t, b) => ({ credit: t.credit + b.totalCredit, paid: t.paid + b.totalPaid, balance: t.balance + b.balance }),
+    { credit: 0, paid: 0, balance: 0 }
+  );
 
   return (
-    <div className="p-4 md:p-10 space-y-6 max-w-6xl mx-auto w-full">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight text-zinc-50">Financial Ledger</h1>
-          <p className="text-zinc-400 mt-1">Track buyer debt, running balances, and incoming payments.</p>
-        </div>
-        <TransactionModal />
-      </div>
+    <>
+      <PageHeader
+        title="Ledger"
+        meta={
+          buyersOwing === 0
+            ? "No buyer owes money right now"
+            : `${formatPKR(owed)} outstanding from ${buyersOwing} ${buyersOwing === 1 ? "buyer" : "buyers"}`
+        }
+        action={<TransactionModal />}
+      />
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 mb-8">
-        {buyers.map((buyer, idx) => (
-          <div key={idx} className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden flex flex-col">
-            <div className="p-5 border-b border-zinc-800">
-              <h3 className="font-semibold text-lg text-zinc-50 flex items-center justify-between">
-                {buyer.name}
-                {buyer.balance <= 0 && (
-                  <span className="inline-flex items-center rounded-full bg-emerald-500/10 px-2 py-1 text-xs font-medium text-emerald-400 ring-1 ring-inset ring-emerald-500/20">
-                    Cleared
-                  </span>
-                )}
-              </h3>
-            </div>
-            
-            <div className="p-5 flex-1 grid grid-cols-2 gap-4">
-              <div>
-                <p className="text-xs font-medium text-zinc-500 uppercase">Total Credit</p>
-                <p className="text-lg font-semibold text-zinc-300 mt-1">{formatPKR(buyer.totalCredit)}</p>
-              </div>
-              <div>
-                <p className="text-xs font-medium text-zinc-500 uppercase">Total Paid</p>
-                <p className="text-lg font-semibold text-emerald-500 mt-1">{formatPKR(buyer.totalPaid)}</p>
-              </div>
-            </div>
-            
-            <div className="p-4 bg-zinc-950 border-t border-zinc-800 flex justify-between items-center">
-               <span className="text-sm font-medium text-zinc-500">Remaining Balance</span>
-               <span className={`text-lg font-bold ${buyer.balance > 0 ? "text-red-400" : "text-zinc-50"}`}>
-                 {formatPKR(buyer.balance)}
-               </span>
-            </div>
-          </div>
-        ))}
-        {buyers.length === 0 && (
-          <div className="col-span-full p-8 text-center bg-zinc-900/50 border border-zinc-800 rounded-xl">
-             <p className="text-zinc-400">No buyer ledgers active. Log a transaction to begin.</p>
-          </div>
-        )}
-      </div>
-
-      {/* Transaction History Table */}
-      <div className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden">
-        <div className="p-5 border-b border-zinc-800">
-          <h3 className="font-semibold text-lg text-zinc-50">Recent Transactions</h3>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm text-left">
-            <thead className="text-xs text-zinc-500 bg-zinc-950 border-b border-zinc-800 uppercase">
-              <tr>
-                <th className="px-6 py-3 font-medium">Date</th>
-                <th className="px-6 py-3 font-medium">Type</th>
-                <th className="px-6 py-3 font-medium">Entity / Category</th>
-                <th className="px-6 py-3 font-medium">Amount</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-zinc-800">
-              {transactions.length === 0 ? (
-                <tr><td colSpan={4} className="px-6 py-8 text-center text-zinc-500">No transactions recorded yet.</td></tr>
-              ) : (
-                transactions.map((txn) => (
-                  <tr key={txn.id} className="hover:bg-zinc-800/50 transition-colors">
-                    <td className="px-6 py-4 text-zinc-300">
-                      {new Date(txn.created_at).toLocaleDateString()} {new Date(txn.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
-                    </td>
-                    <td className="px-6 py-4">
-                      {txn.type === 'income' ? (
-                        <span className="text-emerald-400 font-medium">Income</span>
+      <div className="flex flex-col gap-6">
+        <Panel>
+          <PanelHeader title="Buyer balances" aside="Credit sales less payments received" />
+          {buyers.length === 0 ? (
+            <p className="border-t border-border px-5 py-8 text-sm text-subtle">
+              No buyer accounts yet. A buyer appears here after their first credit sale or payment.
+            </p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="pl-4 sm:pl-5">Buyer</TableHead>
+                  <TableHead className="hidden text-right sm:table-cell">Credit</TableHead>
+                  <TableHead className="hidden text-right sm:table-cell">Paid</TableHead>
+                  <TableHead className="pr-4 text-right sm:pr-5">Balance</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {buyers.map((buyer) => (
+                  <TableRow key={buyer.name}>
+                    <TableCell className="pl-4 font-medium whitespace-normal sm:pl-5">{buyer.name}</TableCell>
+                    <TableCell className="hidden text-right font-mono text-subtle sm:table-cell">{formatPKR(buyer.totalCredit)}</TableCell>
+                    <TableCell className="hidden text-right font-mono text-subtle sm:table-cell">{formatPKR(buyer.totalPaid)}</TableCell>
+                    <TableCell className="pr-4 text-right sm:pr-5">
+                      {buyer.balance > 0 ? (
+                        <span className="font-mono font-medium text-loss">{formatPKR(buyer.balance)}</span>
                       ) : (
-                        <span className="text-red-400 font-medium">Expense</span>
+                        <span className="text-sm text-muted-foreground">Cleared</span>
                       )}
-                    </td>
-                    <td className="px-6 py-4 text-zinc-300">
-                      {txn.buyer_name || txn.category} {txn.buyer_name ? `(${txn.category})` : ""}
-                    </td>
-                    <td className={`px-6 py-4 font-medium ${txn.type === 'income' ? 'text-emerald-400' : 'text-red-400'}`}>
-                      {txn.type === 'income' ? '+' : '-'}{formatPKR(txn.amount)}
-                    </td>
-                  </tr>
-                ))
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+              {buyers.length > 1 && (
+                <TableFooter className="bg-transparent">
+                  <TableRow className="border-t-2 border-foreground/80 hover:bg-transparent">
+                    <TableCell className="pl-4 font-medium sm:pl-5">Total</TableCell>
+                    <TableCell className="hidden text-right font-mono sm:table-cell">{formatPKR(totals.credit)}</TableCell>
+                    <TableCell className="hidden text-right font-mono sm:table-cell">{formatPKR(totals.paid)}</TableCell>
+                    <TableCell className="pr-4 text-right font-mono sm:pr-5">{formatPKR(totals.balance)}</TableCell>
+                  </TableRow>
+                </TableFooter>
               )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+            </Table>
+          )}
+        </Panel>
 
-    </div>
+        <Panel>
+          <PanelHeader title="Transactions" aside="Latest 50" />
+          {transactions.length === 0 ? (
+            <p className="border-t border-border px-5 py-8 text-sm text-subtle">
+              Nothing recorded yet. Use Add entry for payments, expenses and credit sales.
+            </p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="hidden pl-5 sm:table-cell">Date</TableHead>
+                  <TableHead className="pl-4 sm:pl-4">Entry</TableHead>
+                  <TableHead className="hidden md:table-cell">Category</TableHead>
+                  <TableHead className="pr-4 text-right sm:pr-5">Amount</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {(transactions as Transaction[]).map((txn) => {
+                  const isIncome = txn.type === "income";
+                  const category = categoryLabel[txn.category] ?? txn.category;
+                  const title = txn.buyer_name || txn.notes || category;
+                  const detail = txn.buyer_name ? txn.notes : null;
+                  return (
+                    <TableRow key={txn.id}>
+                      <TableCell className="hidden pl-5 align-top sm:table-cell">
+                        <p>{formatDate(txn.created_at)}</p>
+                        <p className="mt-0.5 font-mono text-xs text-muted-foreground">{formatTime(txn.created_at)}</p>
+                      </TableCell>
+                      <TableCell className="pl-4 align-top whitespace-normal sm:max-w-64">
+                        <p className="font-medium">{title}</p>
+                        <p className="mt-0.5 text-xs text-muted-foreground md:hidden">
+                          <span className="sm:hidden">{formatDate(txn.created_at)}, </span>
+                          {category}
+                        </p>
+                        {detail && <p className="mt-0.5 truncate text-xs text-muted-foreground">{detail}</p>}
+                      </TableCell>
+                      <TableCell className="hidden align-top text-subtle md:table-cell">{category}</TableCell>
+                      <TableCell className={cn("pr-4 text-right align-top font-mono sm:pr-5", isIncome ? "text-gain" : "text-foreground")}>
+                        {isIncome ? "+" : "-"}
+                        {formatPKR(txn.amount)}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          )}
+        </Panel>
+      </div>
+    </>
   );
 }

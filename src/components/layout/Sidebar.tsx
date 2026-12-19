@@ -2,58 +2,58 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  LayoutDashboard,
-  Bird,
-  ClipboardList,
-  Truck,
-  Wallet,
-} from "lucide-react";
+import { LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
-
-const navItems = [
-  { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-  { name: "Flocks", href: "/flocks", icon: Bird },
-  { name: "Daily Logs", href: "/logs", icon: ClipboardList },
-  { name: "Dispatch", href: "/dispatch", icon: Truck },
-  { name: "Ledger", href: "/ledger", icon: Wallet },
-];
+import { logout } from "@/app/actions/auth";
+import { navItems } from "./nav-items";
 
 export function Sidebar() {
   const pathname = usePathname();
 
   return (
-    <div className="hidden md:flex h-screen sticky top-0 w-64 flex-col bg-zinc-950/80 backdrop-blur-xl border-r border-zinc-800 text-zinc-300">
-      <div className="p-6">
-        <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2">
-          <div className="p-1.5 bg-emerald-500/10 rounded-lg">
-            <Bird className="text-emerald-500 w-5 h-5" />
-          </div>
-          BaggaFarms
-        </h1>
-      </div>
+    <aside className="sticky top-0 hidden h-screen w-62 shrink-0 flex-col border-r border-sidebar-border bg-sidebar px-3 py-6 md:flex print:hidden">
+      <Link
+        href="/dashboard"
+        className="mx-3 mb-8 rounded-sm text-lg font-medium tracking-tight text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+      >
+        BaggaFarms
+      </Link>
 
-      <nav className="flex-1 px-4 space-y-2 mt-2">
+      <nav aria-label="Main" className="flex flex-col gap-0.5">
         {navItems.map((item) => {
           const isActive = pathname.startsWith(item.href);
           const Icon = item.icon;
           return (
             <Link
-              key={item.name}
+              key={item.href}
               href={item.href}
+              aria-current={isActive ? "page" : undefined}
               className={cn(
-                "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-300",
+                "flex h-9 items-center gap-2.5 rounded-lg border px-3 text-sm transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
                 isActive
-                  ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shadow-sm"
-                  : "hover:bg-zinc-900 hover:text-white border border-transparent"
+                  ? "border-border bg-sidebar-accent font-medium text-foreground shadow-xs"
+                  : "border-transparent text-subtle hover:bg-black/4 hover:text-foreground"
               )}
             >
-              <Icon className={cn("h-5 w-5", isActive ? "text-emerald-500" : "text-zinc-500")} />
+              <Icon
+                className={cn("size-4", isActive ? "text-primary" : "text-muted-foreground")}
+                strokeWidth={1.5}
+              />
               {item.name}
             </Link>
           );
         })}
       </nav>
-    </div>
+
+      <form action={logout} className="mt-auto">
+        <button
+          type="submit"
+          className="flex h-9 w-full items-center gap-2.5 rounded-lg px-3 text-sm text-subtle transition-colors hover:bg-black/4 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+        >
+          <LogOut className="size-4 text-muted-foreground" strokeWidth={1.5} />
+          Sign out
+        </button>
+      </form>
+    </aside>
   );
 }

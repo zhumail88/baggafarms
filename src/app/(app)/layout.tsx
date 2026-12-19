@@ -1,23 +1,24 @@
+import Link from "next/link";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { BottomNav } from "@/components/layout/BottomNav";
 
-export default function AppLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen bg-zinc-950">
-      {/* Desktop Sidebar */}
+    <div className="flex min-h-screen bg-background">
       <Sidebar />
-      
-      {/* Main Content Area */}
-      <main className="flex-1 flex flex-col min-w-0 h-screen overflow-y-auto pb-16 md:pb-0 relative">
-        <div className="absolute top-0 left-0 right-0 h-96 bg-emerald-900/10 rounded-full blur-[120px] pointer-events-none" />
-        {children}
-      </main>
 
-      {/* Mobile Bottom Navigation */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex h-14 items-center border-b border-border bg-card px-4 md:hidden print:hidden">
+          <Link href="/dashboard" className="text-base font-medium tracking-tight">
+            BaggaFarms
+          </Link>
+        </div>
+
+        <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 pt-6 pb-28 md:px-8 md:pt-10 md:pb-12 print:p-0">
+          {children}
+        </main>
+      </div>
+
       <BottomNav />
     </div>
   );
