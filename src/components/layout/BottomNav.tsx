@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { navItems } from "./nav-items";
+import { NavIcon } from "./NavIcon";
 
 export function BottomNav() {
   const pathname = usePathname();
@@ -16,7 +17,6 @@ export function BottomNav() {
       <div className="grid h-16 grid-cols-5">
         {navItems.map((item) => {
           const isActive = pathname.startsWith(item.href);
-          const Icon = item.icon;
           return (
             <Link
               key={item.href}
@@ -27,7 +27,7 @@ export function BottomNav() {
                 isActive ? "font-medium text-primary" : "text-muted-foreground"
               )}
             >
-              <Icon className="size-5" strokeWidth={isActive ? 1.75 : 1.5} />
+              <NavIcon icon={item.icon} className="size-5" strokeWidth={isActive ? 1.75 : 1.5} />
               {item.short}
             </Link>
           );
