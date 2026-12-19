@@ -1,155 +1,145 @@
 "use client";
 
-import { useState, useActionState, useEffect } from "react";
-import { Plus, X } from "lucide-react";
+import { useState, useTransition } from "react";
+import { Plus } from "lucide-react";
+import { toast } from "sonner";
 import { createTransaction } from "@/app/actions/ledger";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Field } from "@/components/shared/Field";
+import { UnitInput } from "@/components/shared/UnitInput";
+
+type EntryType = "income" | "expense";
+
+const categories: Record<EntryType, { value: string; label: string }[]> = {
+  income: [{ value: "Payment", label: "Payment from buyer" }],
+  expense: [
+    { value: "Feed", label: "Feed" },
+    { value: "Medicine & Vaccines", label: "Medicine and vaccines" },
+    { value: "Transport", label: "Transport" },
+    { value: "Credit Dispatch", label: "Credit sale to buyer (adds debt)" },
+  ],
+};
 
 export default function TransactionModal() {
-  const [isOpen, setIsOpen] = useState(false);
-  const [type, setType] = useState<"income" | "expense">("income");
+  const [open, setOpen] = useState(false);
+  const [type, setType] = useState<EntryType>("income");
+  const [category, setCategory] = useState(categories.income[0].value);
+  const [error, setError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
 
-  const [state, formAction, isPending] = useActionState(
-    async (prevState: any, formData: FormData) => {
-      formData.append("type", type);
+  function changeType(next: string) {
+    const t = next as EntryType;
+    setType(t);
+    setCategory(categories[t][0].value);
+  }
+
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    formData.set("type", type);
+    startTransition(async () => {
       const res = await createTransaction(formData);
       if (res?.error) {
-        return { error: res.error };
+        setError(res.error);
+        return;
       }
-      return { success: true };
-    },
-    null
-  );
-
-  useEffect(() => {
-    if (state?.success) {
-      setIsOpen(false);
-    }
-  }, [state?.success]);
+      setError(null);
+      setOpen(false);
+      toast.success(type === "income" ? "Payment recorded" : "Entry recorded");
+    });
+  }
 
   return (
-    <>
-      <button
-        onClick={() => setIsOpen(true)}
-        className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors bg-emerald-600 text-white shadow hover:bg-emerald-500 h-9 px-4 py-2 gap-2"
-      >
-        <Plus className="h-4 w-4" />
-        Log Transaction
-      </button>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) setError(null);
+      }}
+    >
+      <DialogTrigger asChild>
+        <Button>
+          <Plus strokeWidth={1.75} />
+          Add entry
+        </Button>
+      </DialogTrigger>
 
-      {isOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-          <div className="bg-zinc-950 border border-zinc-800 rounded-xl shadow-lg w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-            <div className="flex justify-between items-center p-5 border-b border-zinc-800">
-              <h2 className="text-xl font-semibold text-zinc-50">Record Transaction</h2>
-              <button 
-                onClick={() => setIsOpen(false)}
-                className="text-zinc-400 hover:text-white transition-colors"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            
-            <form action={formAction} className="p-5 space-y-4">
-              <div className="flex gap-4">
-                <button
-                  type="button"
-                  onClick={() => setType("income")}
-                  className={`flex-1 py-2 text-sm font-medium rounded-md border transition-colors ${type === 'income' ? 'bg-emerald-500/10 border-emerald-500/50 text-emerald-500' : 'bg-zinc-900 border-zinc-800 text-zinc-400'}`}
-                >
-                  Payment Received
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setType("expense")}
-                  className={`flex-1 py-2 text-sm font-medium rounded-md border transition-colors ${type === 'expense' ? 'bg-red-500/10 border-red-500/50 text-red-500' : 'bg-zinc-900 border-zinc-800 text-zinc-400'}`}
-                >
-                  Log Expense / Debt
-                </button>
-              </div>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Add ledger entry</DialogTitle>
+          <DialogDescription>Amounts are in Pakistani rupees.</DialogDescription>
+        </DialogHeader>
 
-              <div className="space-y-2">
-                <label htmlFor="category" className="text-sm font-medium text-zinc-300">Category</label>
-                <select 
-                  id="category" 
-                  name="category" 
-                  required
-                  className="flex h-9 w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-500 text-zinc-50"
-                >
-                  {type === "income" ? (
-                    <option value="Payment">Payment</option>
-                  ) : (
-                    <>
-                      <option value="Medicine & Vaccines">Medicine & Vaccines</option>
-                      <option value="Feed">Feed</option>
-                      <option value="Transport">Transport</option>
-                      <option value="Credit Dispatch">Credit Dispatch (Debt Added)</option>
-                    </>
-                  )}
-                </select>
-              </div>
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <Tabs value={type} onValueChange={changeType}>
+            <TabsList className="w-full">
+              <TabsTrigger value="income">Payment received</TabsTrigger>
+              <TabsTrigger value="expense">Expense or credit</TabsTrigger>
+            </TabsList>
+          </Tabs>
 
-              <div className="space-y-2">
-                <label htmlFor="buyer_name" className="text-sm font-medium text-zinc-300">Buyer Name (if applicable)</label>
-                <input 
-                  id="buyer_name" 
-                  name="buyer_name" 
-                  type="text"
-                  placeholder="e.g. Al-Madina Traders"
-                  className="flex h-9 w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 py-1 text-sm shadow-sm transition-colors placeholder:text-zinc-600 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-500 text-zinc-50"
-                />
-              </div>
+          <Field id="category" label="Category">
+            <Select key={type} name="category" required value={category} onValueChange={setCategory}>
+              <SelectTrigger id="category" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent position="popper">
+                {categories[type].map((c) => (
+                  <SelectItem key={c.value} value={c.value}>
+                    {c.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
 
-              <div className="space-y-2">
-                <label htmlFor="amount" className="text-sm font-medium text-zinc-300">Amount (PKR)</label>
-                <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500 text-sm font-medium">Rs.</span>
-                  <input 
-                    id="amount" 
-                    name="amount" 
-                    type="number"
-                    min="1"
-                    required 
-                    placeholder="50000"
-                    className="flex h-9 w-full rounded-md border border-zinc-800 bg-zinc-900 pl-10 pr-3 py-1 text-sm shadow-sm transition-colors placeholder:text-zinc-500 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-500 text-zinc-50"
-                  />
-                </div>
-              </div>
+          <Field
+            id="buyer_name"
+            label="Buyer"
+            hint={type === "expense" && category !== "Credit Dispatch" ? "Leave empty for farm expenses" : undefined}
+          >
+            <Input
+              id="buyer_name"
+              name="buyer_name"
+              placeholder="Al-Madina Traders"
+              autoComplete="off"
+              required={category === "Payment" || category === "Credit Dispatch"}
+            />
+          </Field>
 
-              <div className="space-y-2">
-                <label htmlFor="notes" className="text-sm font-medium text-zinc-300">Notes</label>
-                <input 
-                  id="notes" 
-                  name="notes" 
-                  type="text"
-                  placeholder="Bank transfer, medicine details, etc."
-                  className="flex h-9 w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 py-1 text-sm shadow-sm transition-colors placeholder:text-zinc-600 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-500 text-zinc-50"
-                />
-              </div>
+          <Field id="amount" label="Amount">
+            <UnitInput id="amount" name="amount" type="number" min={1} required inputMode="numeric" prefix="Rs." placeholder="50000" />
+          </Field>
 
-              {state?.error && (
-                 <div className="text-red-500 text-sm">{state.error}</div>
-              )}
+          <Field id="notes" label="Notes">
+            <Input id="notes" name="notes" placeholder="Bank transfer, cash, invoice number" autoComplete="off" />
+          </Field>
 
-              <div className="pt-4 flex justify-end gap-3">
-                <button
-                  type="button"
-                  onClick={() => setIsOpen(false)}
-                  className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors border border-zinc-800 bg-transparent hover:bg-zinc-800 text-zinc-300 h-9 px-4 py-2"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isPending}
-                  className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors bg-emerald-600 text-white shadow hover:bg-emerald-500 h-9 px-4 py-2 disabled:opacity-50"
-                >
-                  {isPending ? "Confirming..." : "Confirm Transaction"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-    </>
+          {error && <p className="text-sm text-loss" role="alert">{error}</p>}
+
+          <DialogFooter className="mt-2">
+            <DialogClose asChild>
+              <Button type="button" variant="outline">Cancel</Button>
+            </DialogClose>
+            <Button type="submit" disabled={isPending}>
+              {isPending ? "Saving" : "Save entry"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
