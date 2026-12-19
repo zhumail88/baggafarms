@@ -1,16 +1,23 @@
 import type { Metadata } from "next";
-import { Poppins } from "next/font/google";
+import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
+import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
-const poppins = Poppins({
+const plexSans = IBM_Plex_Sans({
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
-  variable: "--font-poppins",
+  weight: ["400", "500", "600"],
+  variable: "--font-plex-sans",
+});
+
+const plexMono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: "--font-plex-mono",
 });
 
 export const metadata: Metadata = {
-  title: "BaggaFarms | Operations",
-  description: "Commercial Poultry Management Dashboard",
+  title: "BaggaFarms",
+  description: "Flock, dispatch and ledger records for Bagga Farms",
 };
 
 export default function RootLayout({
@@ -19,9 +26,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${poppins.variable} font-sans antialiased dark`}>
-      <body className="min-h-screen bg-zinc-950 text-zinc-50 flex flex-col">
+    <html lang="en" className={`${plexSans.variable} ${plexMono.variable} antialiased`}>
+      <body className="min-h-screen">
         {children}
+        <Toaster position="top-center" />
       </body>
     </html>
   );
