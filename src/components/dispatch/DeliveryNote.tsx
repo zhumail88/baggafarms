@@ -1,4 +1,5 @@
 import { formatDate, formatNumber, formatTime } from "@/lib/format";
+import { Logo } from "@/components/brand/Logo";
 
 export type DeliveryNoteData = {
   id: string;
@@ -29,7 +30,7 @@ export function DeliveryNote({ note }: { note: DeliveryNoteData }) {
     <article className="w-full max-w-md rounded-xl border border-border bg-card px-6 pt-6 pb-8 shadow-[0_1px_2px_rgb(20_22_20/0.04),0_8px_24px_-12px_rgb(20_22_20/0.12)] print:max-w-none print:rounded-none print:border-0 print:shadow-none">
       <header className="flex items-start justify-between gap-4 border-b-2 border-foreground pb-4">
         <div>
-          <p className="text-base font-medium tracking-tight">BaggaFarms</p>
+          <Logo className="text-base" markClassName="size-6 print:[print-color-adjust:exact]" />
           <p className="mt-1 text-sm text-subtle">Delivery note</p>
         </div>
         <div className="text-right font-mono text-xs leading-5 text-subtle">

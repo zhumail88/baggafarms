@@ -7,6 +7,7 @@ import { logout } from "@/app/actions/auth";
 import { visibleNavItems } from "./nav-items";
 import { NavIcon } from "./NavIcon";
 import { SignOutButton } from "./SignOutButton";
+import { Logo } from "@/components/brand/Logo";
 
 export function Sidebar({ isOwner }: { isOwner: boolean }) {
   const pathname = usePathname();
@@ -15,9 +16,9 @@ export function Sidebar({ isOwner }: { isOwner: boolean }) {
     <aside className="sticky top-0 hidden h-screen w-62 shrink-0 flex-col border-r border-sidebar-border bg-sidebar px-3 py-6 md:flex print:hidden">
       <Link
         href="/dashboard"
-        className="mx-3 mb-8 rounded-sm text-lg font-medium tracking-tight text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+        className="mx-3 mb-8 self-start rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
       >
-        BaggaFarms
+        <Logo className="text-lg" />
       </Link>
 
       <nav aria-label="Main" className="flex flex-col gap-0.5">
